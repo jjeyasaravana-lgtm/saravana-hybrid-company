@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>JSP Hybrid Plants | Batlagundu, Tamil Nadu</title>
+  <meta name="description" content="JSP offers hybrid banana and jackfruit plants in Batlagundu, Dindigul, Tamil Nadu.">
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      color: #26352a;
+      line-height: 1.6;
+    }
+    header, footer { background: #174a2c; color: white; padding: 18px 8%; }
+    header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; }
+    nav a { color: white; margin-left: 16px; text-decoration: none; }
+    .hero {
+      padding: 90px 8%;
+      color: white;
+      background: linear-gradient(90deg, #123d28ee, #123d2860),
+        url("https://images.unsplash.com/photo-1528825871115-3581a5387919?auto=format&fit=crop&w=1600&q=80")
+        center/cover;
+    }
+    .hero h2 { font-size: clamp(2.2rem, 6vw, 4rem); line-height: 1.1; }
+    section { padding: 55px 8%; }
+    .about { background: #eef5eb; text-align: center; }
+    .products { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 20px; }
+    .card { padding: 24px; border: 1px solid #d9e3d8; border-radius: 10px; }
+    .card h3, .price { color: #174a2c; }
+    .price { font-size: 1.2rem; font-weight: bold; }
+    .button {
+      display: inline-block; margin-top: 10px; padding: 11px 17px;
+      border-radius: 5px; background: #efbd55; color: #203524;
+      text-decoration: none; font-weight: bold;
+    }
+    .contact { background: #174a2c; color: white; }
+    .contact h2 { color: white; }
+    .note { font-size: .9rem; opacity: .85; }
+    footer { text-align: center; }
+  </style>
+</head>
+<body>
+  <header>
+    <strong>JSP Hybrid Plants</strong>
+    <nav>
+      <a href="#about">About</a>
+      <a href="#plants">Plants</a>
+      <a href="#contact">Contact</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <h2>Grow a fruitful future with JSP</h2>
+      <p>Hybrid banana and jackfruit plants for farms, orchards and home gardens.</p>
+      <p>Based in Batlagundu, Dindigul, Tamil Nadu.</p>
+      <a class="button" href="#plants">See our plants</a>
+    </section>
+
+    <section class="about" id="about">
+      <h2>About JSP</h2>
+      <p>
+        JSP supplies hybrid banana and jackfruit plants from Batlagundu.
+        Contact us to ask about available varieties, plant sizes, quantities
+        and pickup or delivery options.
+      </p>
+    </section>
+
+    <section id="plants">
+      <h2>Our plants</h2>
+      <p class="note">Prices below are examples. Replace them with your actual prices before publishing.</p>
+      <div class="products">
+        <article class="card">
+          <h3>Hybrid Banana Plant</h3>
+          <p>For farms and home gardens. Ask us about available varieties and sizes.</p>
+          <p class="price">Sample price: ₹80 per plant</p>
+          <a class="button" href="#contact">Ask about banana plants</a>
+        </article>
+
+        <article class="card">
+          <h3>Hybrid Jackfruit Plant</h3>
+          <p>For orchards and gardens with room for a fruit tree.</p>
+          <p class="price">Sample price: ₹250 per plant</p>
+          <a class="button" href="#contact">Ask about jackfruit plants</a>
+        </article>
+      </div>
+    </section>
+
+    <section class="contact" id="contact">
+      <h2>Contact JSP</h2>
+      <p><strong>Address:</strong> Batlagundu, Dindigul District, Tamil Nadu, India</p>
+      <p><strong>Phone / WhatsApp:</strong> Add your business number here</p>
+      <p>Message us with the plant type and quantity you need.</p>
+
+      <!-- Replace 91YOURNUMBER with your WhatsApp number, digits only. -->
+      <a class="button" href="https://wa.me/91YOURNUMBER">Contact us on WhatsApp</a>
+    </section>
+  </main>
+
+  <footer>
+    © 2026 JSP Hybrid Plants · Batlagundu, Dindigul, Tamil Nadu
+  </footer>
+</body>
+</html>
