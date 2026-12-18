@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AgriConnect AI</title>
+
+<style>
+:root{
+--bg:#f4f8f2;
+--card:#fff;
+--tx:#1b2a1b;
+--mut:#5f705f;
+--pri:#2e7d32;
+--pt:#fff;
+--bd:#dbe6d7;
+--soft:#e8f3e5;
+box-sizing:border-box;
+padding-top:env(safe-area-inset-top,0px);
+padding-bottom:env(safe-area-inset-bottom,0px)
+}
+
+@media (prefers-color-scheme:dark){
+:root:not([data-theme="light"]){
+--bg:#121a12;
+--card:#1c261c;
+--tx:#e6efe4;
+--mut:#9bb09a;
+--pri:#66bb6a;
+--pt:#0d150d;
+--bd:#2b3a2b;
+--soft:#243424
+}}
+
+:root[data-theme="dark"]{
+--bg:#121a12;
+--card:#1c261c;
+--tx:#e6efe4;
+--mut:#9bb09a;
+--pri:#66bb6a;
+--pt:#0d150d;
+--bd:#2b3a2b;
+--soft:#243424
+}
+
+*{box-sizing:border-box}
+
+body{
+margin:0;
+background:var(--bg);
+color:var(--tx);
+font-family:system-ui,-apple-system,"Segoe UI",sans-serif;
+padding-bottom:84px
+}
+
+header{
+background:var(--pri);
+color:var(--pt);
+padding:14px 16px;
+font-weight:700;
+font-size:18px
+}
+
+main{
+padding:14px;
+max-width:640px;
+margin:0 auto
+}
+
+.card{
+background:var(--card);
+border:1px solid var(--bd);
+border-radius:14px;
+padding:14px;
+margin-bottom:12px
+}
+
+h2{margin:0 0 10px;font-size:18px}
+h3{margin:0 0 4px;font-size:16px}
+.m{color:var(--mut);font-size:13px}
+
+.grid{
+display:grid;
+grid-template-columns:1fr 1fr;
+gap:10px
+}
+
+.stat{
+background:var(--soft);
+border-radius:12px;
+padding:12px
+}
+
+.stat b{
+display:block;
+font-size:24px
+}
+
+input,select,textarea{
+width:100%;
+padding:10px;
+margin:4px 0 8px;
+border:1px solid var(--bd);
+border-radius:10px;
+background:var(--bg);
+color:var(--tx);
+font:inherit
+}
+
+button{
+background:var(--pri);
+color:var(--pt);
+border:0;
+border-radius:10px;
+padding:10px 14px;
+font:inherit;
+font-weight:600;
+cursor:pointer
+}
+
+button.o{
+background:transparent;
+color:var(--pri);
+border:1px solid var(--pri)
+}
+
+.row{display:flex;gap:8px}
+.row>*{flex:1}
+
+nav{
+position:fixed;
+left:0;
+right:0;
+bottom:0;
+display:flex;
+background:var(--card);
+border-top:1px solid var(--bd);
+padding-bottom:env(safe-area-inset-bottom,0px)
+}
+
+nav button{
+flex:1;
+background:none;
+color:var(--mut);
+border-radius:0;
+padding:8px 0;
+font-size:10px
+}
+
+nav button span{
+display:block;
+font-size:20px
+}
+
+nav button.on{color:var(--pri)}
+
+.tag{
+display:inline-block;
+background:var(--soft);
+color:var(--pri);
+border-radius:8px;
+padding:2px 8px;
+font-size:12px;
+margin-bottom:6px
+}
+
+#toast{
+position:fixed;
+left:50%;
+bottom:96px;
+transform:translateX(-50%);
+background:var(--tx);
+color:var(--bg);
+padding:8px 14px;
+border-radius:20px;
+font-size:13px;
+opacity:0;
+transition:.3s;
+pointer-events:none
+}
+
+#toast.s{opacity:1}
+</style>
+</head>
+
+<body>
+
+<header>🌱 AgriConnect AI</header>
+<main id="v"></main>
+<nav id="nav"></nav>
+<div id="toast"></div>
+
+<script>
+
+const S={
+crops:[
+{id:1,name:"Ramesh K.",item:"Tomato",qty:500,unit:"kg",price:22,loc:"Guntur",note:"Fresh harvest, grade A"},
+{id:2,name:"Lakshmi D.",item:"Rice",qty:30,unit:"quintal",price:2150,loc:"Krishna district",note:"Sona Masuri, dry and clean"}
+],
+
+prods:[
+{id:1,name:"GreenLeaf Nursery",item:"Banana tissue-culture plant",qty:"Plants",unit:"plant",price:14,loc:"Vijayawada",note:"G9 variety, healthy saplings"},
+{id:2,name:"Kisan Agro Store",item:"Neem-based bio-input",qty:"Bio-inputs",unit:"litre",price:320,loc:"Tenali",note:"Organic pest management"}
+],
+
+enq:[],
+tab:"home"
+};
+
+try{
+const s=JSON.parse(localStorage.getItem("agri")||"null");
+if(s){
+S.crops=s.crops;
+S.prods=s.prods;
+S.enq=s.enq
+}
+}catch(e){}
+
+const save=()=>{
+try{
+localStorage.setItem("agri",JSON.stringify({
+crops:S.crops,
+prods:S.prods,
+enq:S.enq
+}))
+}catch(e){}
+};
+
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({
+"&":"&amp;",
+"<":"&lt;",
+">":"&gt;",
+'"':"&quot;"
+}[c]));
+
+const inr=n=>"₹"+Number(n).toLocaleString("en-IN",{maximumFractionDigits:2});
+const $=id=>document.getElementById(id);
+
+function toast(t){
+const e=$("toast");
+e.textContent=t;
+e.className="s";
+setTimeout(()=>e.className="",1800)
+}
+
+const TABS=[
+["home","🏠","Home"],
+["crops","🧺","Crops"],
+["prods","🛒","Shop"],
+["dis","🔬","Disease"],
+["profit","💰","Profit"],
+["tips","💡","Ideas"],
+["nut","🧪","Nutrient"]
+];
+
+function go(t){
+S.tab=t;
+render()
+}
+
+function render(){
+$("nav").innerHTML=TABS.map(t=>
+`<button class="${S.tab==t[0]?"on":""}" onclick="go('${t[0]}')">
+<span>${t[1]}</span>${t[2]}</button>`
+).join("");
+
+$("v").innerHTML=({
+home,
+crops:()=>market("crops"),
+prods:()=>market("prods"),
+dis,
+profit,
+tips,
+nut
+})[S.tab]();
+
+if(S.tab=="crops"||S.tab=="prods")list();
+scrollTo(0,0)
+}
+
+function home(){
+return `
+<div class="card">
+<h2>Welcome, farmer! 👋</h2>
+<p class="m">One platform for farmers, buyers, agri businesses and nurseries.</p>
+
+<div class="grid">
+<div class="stat"><b>${S.crops.length}</b>Crop listings</div>
+<div class="stat"><b>${S.prods.length}</b>Shop products</div>
+<div class="stat"><b>${S.enq.length}</b>Enquiries</div>
+<div class="stat"><b>4</b>Tools</div>
+</div>
+</div>
+
+<div class="card">
+<h3>Quick actions</h3>
+<div class="row">
+<button onclick="go('crops')">List a crop</button>
+<button class="o" onclick="go('profit')">Profit calc</button>
+</div>
+</div>
+
+<p class="m">Demo: data is saved in this browser only. Disease guidance is general, not an AI diagnosis.</p>
+`
+}
+
+const IDEAS=[
+["🍅","Value-added processing","Low–Medium","High","Turn surplus tomato into puree, ketchup, pickles or sun-dried slices. Processed products sell for far more per kg than raw produce and don’t spoil as fast.","Sell as: packaged goods in the Shop"],
+
+["🌾","Direct-to-customer selling","Low","High","Skip middlemen: pack rice, pulses or vegetables under your own name and sell by WhatsApp or monthly subscription boxes to nearby city families.","Sell as: Crop listing with ‘direct from farm’ note"],
+
+["🪱","Vermicompost & bio-inputs","Low","Medium","Make vermicompost, neem cake or Jeevamrutham from farm waste. Demand is steady as more farmers shift to organic.","Sell as: Shop → Bio-inputs / Fertilizers"],
+
+["🪴","Nursery & grafted saplings","Medium","High","Raise vegetable seedlings, banana tissue-culture plants, fruit and flower saplings. Farmers buy every season.","Sell as: Shop → Nursery Plants"],
+
+["🚜","Equipment & drone rental","Medium–High","High","Rent out tractors, sprayers, rotavators or spraying drones by the hour or acre to small farmers who can’t afford them.","Sell as: Shop → Tools"],
+
+["🍄","Mushroom growing","Low–Medium","Medium","Needs little land: a small shed gives repeat harvests. Sell fresh or dried to hotels, shops and neighbours.","Sell as: Crop listing"],
+
+["🤝","Group selling (FPO)","Low","Medium–High","Join other farmers to sell in bulk, buy seeds and fertilizer cheaper, and get better prices and buyer attention.","Use: Enquire to find buyers"],
+
+["🐄","Integrated farming","Medium","Medium","Add dairy, poultry, fish or bee-keeping to crops. Manure feeds your fields and you earn from several sources.","Sell as: Crop listing (milk, eggs, honey)"]
+];
+
+function tips(){
+return `
+<div class="card">
+<h2>💡 Ways to earn more</h2>
+<p class="m">Tap an idea. Costs and returns are rough guides; check local prices and rules first.</p>
+</div>
+`+IDEAS.map((x,i)=>`
+<div class="card">
+<span class="tag">${x[0]} ${esc(x[1])}</span>
+<div class="m">Start cost: ${x[2]} · Earning potential: ${x[3]}</div>
+
+<button class="o" style="margin-top:8px" onclick="tg(${i})">Details</button>
+
+<div id="t${i}" style="display:none;margin-top:8px">
+<p>${esc(x[4])}</p>
+<p class="m">${esc(x[5])}</p>
+
+<div class="row">
+<button onclick="go('prods')">Open Shop</button>
+<button class="o" onclick="go('profit')">Check profit</button>
+</div>
+</div>
+</div>
+`).join("")
+}
+
+function tg(i){
+const e=$("t"+i);
+e.style.display=e.style.display=="none"?"block":"none"
+}
+
+const NUT=[
+{n:"Nitrogen",s:"N",w:"Old",look:"Older, lower leaves turn evenly pale yellow, starting at the tip. Thin, weak growth.",role:"Leaf growth and green colour.",p:"Urea",kg:20,fo:"Urea 10 g/L (1%)",fg:10,lf:{f:"#d9d96a",v:"#c2c255"}},
+
+{n:"Phosphorus",s:"P",w:"Old",look:"Dark green to purple-red tint on older leaves. Stunted plants, weak roots, late flowering.",role:"Roots, flowering and early growth.",p:"DAP",kg:45,fo:"DAP 20 g/L (2%), use the clear filtered solution",fg:20,lf:{f:"#5b4b73",v:"#8a6aa0"}},
+
+{n:"Potassium",s:"K",w:"Old",look:"Older leaves turn yellow, then brown and scorched along the edges and tips.",role:"Fruit quality, disease resistance and water balance.",p:"MOP (potash)",kg:25,fo:"Potassium nitrate 10 g/L (1%)",fg:10,lf:{f:"#6aa84f",v:"#5c9443",e:"#8a5a2b"}},
+
+{n:"Magnesium",s:"Mg",w:"Old",look:"Yellow between the veins of older leaves while the veins stay green.",role:"Part of chlorophyll, needed for photosynthesis.",p:"Magnesium sulphate",kg:10,fo:"Magnesium sulphate 10 g/L (1%)",fg:10,lf:{f:"#e2d65a",v:"#4f9a3c",inter:1}},
+
+{n:"Molybdenum",s:"Mo",w:"Old",look:"Pale, cupped or twisted leaves with yellow blotches. More common in acidic soil.",role:"Helps nitrogen use, important for pulses.",p:"Ammonium molybdate",kg:0.1,fo:"Ammonium molybdate 0.5 g/L (0.05%)",fg:0.5,lf:{f:"#d6d46a",v:"#c0c050",sp:"#b09a40"}},
+
+{n:"Calcium",s:"Ca",w:"Young",look:"New leaves distorted with hooked, dead tips. Blossom-end rot in tomato.",role:"Strong cell walls and growing tips.",p:"Gypsum",kg:150,fo:"Calcium chloride 5 g/L (0.5%)",fg:5,lf:{f:"#7cae5a",v:"#6a9a4a",t:"#7a4a22"}},
+
+{n:"Sulphur",s:"S",w:"Young",look:"Young leaves turn pale yellow-green all over. Thin stems, slow growth.",role:"Proteins and oil content (groundnut, chilli).",p:"Gypsum",kg:50,fo:"Soil application works best",fg:0,lf:{f:"#d6dc7a",v:"#c4cc68"}},
+
+{n:"Iron",s:"Fe",w:"Young",look:"Young leaves yellow to whitish between green veins. Common in high-pH or waterlogged soil.",role:"Chlorophyll formation.",p:"Ferrous sulphate",kg:10,fo:"Ferrous sulphate 5 g/L + citric acid 1 g/L",fg:5,lf:{f:"#efe58a",v:"#5aa043",inter:1}},
+
+{n:"Zinc",s:"Zn",w:"Young",look:"Pale bands beside the midrib, small bunched young leaves. Brown rusty patches in rice.",role:"Growth hormones and enzymes.",p:"Zinc sulphate",kg:10,fo:"Zinc sulphate 5 g/L (0.5%)",fg:5,lf:{f:"#7fb05a",v:"#6a9a48",band:"#e6e08a"}},
+
+{n:"Manganese",s:"Mn",w:"Young",look:"Yellow between veins with tiny brown spots on young leaves.",role:"Photosynthesis and enzymes.",p:"Manganese sulphate",kg:5,fo:"Manganese sulphate 2 g/L (0.2%)",fg:2,lf:{f:"#cfd45e",v:"#5aa043",inter:1,sp:"#7a5a2b"}},
+
+{n:"Boron",s:"B",w:"Young",look:"Thick, brittle, curled young leaves. Growing tip dies, poor flower and fruit set, cracked stems.",role:"Flowering, fruit set and cell growth.",p:"Borax",kg:4,fo:"Borax 1.5 g/L (0.15%)",fg:1.5,lf:{f:"#86b25f",v:"#6f9a4a",t:"#5a3a1a"}},
+
+{n:"Copper",s:"Cu",w:"Young",look:"Young leaf tips turn bluish-green and twist. Dieback and wilting.",role:"Enzymes and seed formation.",p:"Copper sulphate",kg:4,fo:"Copper sulphate 2 g/L (0.2%)",fg:2,lf:{f:"#6f9f8a",v:"#5e8f7a",t:"#6b5a3a"}}
+];
+
+function leaf(l,i){
+const P="M50 5C92 38 92 98 50 135C8 98 8 38 50 5Z";
+let g="";
+
+if(l.band)g+=`<path d="M50 20V125" stroke="${l.band}" stroke-width="22" opacity=".85"/>`;
+
+if(l.e)g+=`<path d="${P}" fill="none" stroke="${l.e}" stroke-width="10"/>`;
+
+if(l.t)g+=`<path d="M0 0H100V40C75 28 60 50 50 38C40 50 25 28 0 40Z" fill="${l.t}"/>`;
+
+g+=`<path d="M50 8V132M50 40L22 28M50 40L78 28M50 65L18 50M50 65L82 50M50 90L22 76M50 90L78 76" stroke="${l.v}" stroke-width="${l.inter?3.5:1.6}" fill="none" stroke-linecap="round"/>`;
+
+if(l.sp)g+=[[35,55],[62,48],[44,82],[66,78],[30,95],[55,105]].map(q=>`<circle cx="${q[0]}" cy="${q[1]}" r="2.6" fill="${l.sp}"/>`).join("");
+
+return `
+<svg viewBox="0 0 100 140" width="90" height="126" role="img" aria-label="Leaf symptom illustration">
+<defs>
+<clipPath id="c${i}">
+<path d="${P}"/>
+</clipPath>
+</defs>
+<path d="${P}" fill="${l.f}"/>
+<g clip-path="url(#c${i})">${g}</g>
+</svg>
+`
+}
+
+function nut(){
+const f=S.nw||"All";
+
+return `
+<div class="card">
+<h2>🧪 Plant nutrients</h2>
+<p class="m">Find the symptom, then see how much to add. The drawings are simple illustrations, not real photos. Add a photo of your own leaf to compare.</p>
+
+<input type="file" accept="image/*" onchange="np(this)">
+<div id="np">${S.photo?`<img src="${S.photo}" alt="Your leaf" style="width:100%;border-radius:10px">`:""}</div>
+
+<div class="row" style="margin-top:8px;font-size:13px">
+${[["All","All"],["Old","Older leaves"],["Young","Young leaves"]].map(x=>`
+<button class="${f==x[0]?"":"o"}" onclick="nf('${x[0]}')">${x[1]}</button>
+`).join("")}
+</div>
+</div>
+`+
+NUT.map((x,i)=>f=="All"||x.w==f?`
+<div class="card">
+<div class="row" style="align-items:flex-start">
+<div style="flex:0 0 90px">${leaf(x.lf,i)}</div>
+<div>
+<span class="tag">${x.s} · ${esc(x.n)}</span>
+<div class="m">Shows first on ${x.w=="Old"?"older":"young"} leaves</div>
+<p style="margin:6px 0 0">${esc(x.look)}</p>
+</div>
+</div>
+
+<p class="m">${esc(x.role)}</p>
+
+<button class="o" onclick="nt(${i})">How much to add</button>
+
+<div id="n${i}" style="display:none;margin-top:8px">
+<p>Soil: <b>${esc(x.p)}</b>, about ${x.kg<1?x.kg*1000+" g":x.kg+" kg"} per acre.<br>
+Spray: ${esc(x.fo)}.</p>
+
+<label class="m">Your field area (acres)</label>
+<input id="a${i}" type="number" min="0" value="1" oninput="nd(${i})">
+
+<div id="d${i}"></div>
+
+<p class="m">Typical guide only. Get a soil or leaf test first and ask your agriculture officer. Too much can burn plants.</p>
+</div>
+</div>
+`:"").join("")
+}
+
+function nf(v){
+S.nw=v;
+render()
+}
+
+function np(i){
+const f=i.files[0];
+if(!f)return;
+S.photo=URL.createObjectURL(f);
+$("np").innerHTML=`<img src="${S.photo}" alt="Your leaf" style="width:100%;border-radius:10px;margin-top:8px">`
+}
+
+function nt(i){
+const e=$("n"+i);
+e.style.display=e.style.display=="none"?"block":"none";
+nd(i)
+}
+
+function nd(i){
+const x=NUT[i],a=+$("a"+i).value||0,m=n=>n<1?Math.round(n*1000)+" g":(+n.toFixed(2))+" kg";
+
+$("d"+i).innerHTML=`
+<div class="stat">
+<b style="font-size:16px">${m(x.kg*a)} ${esc(x.p)}</b>
+for soil, ${a} acre${a==1?"":"s"}
+</div>
+`+(x.fg?`
+<div class="stat" style="margin-top:8px">
+<b style="font-size:16px">${m(x.fg*0.2*a)}</b>
+in ${Math.round(200*a)} L water for spray (about 200 L per acre)
+</div>
+`:"")
+}
+
+function market(k){
+const c=k=="crops";
+
+const units=c?["kg","quintal","tonne","bags"]:["kg","packet","bag","plant","litre"];
+
+const cats=c?["Rice","Tomato","Chilli","Brinjal","Cotton","Banana","Groundnut"]:["Seeds","Fertilizers","Bio-inputs","Nursery Plants","Tools","Irrigation"];
+
+return `
+<div class="card">
+<h2>${c?"🧺 Farmer marketplace":"🛒 Agriculture shop"}</h2>
+
+<input id="n" placeholder="${c?"Farmer name":"Business / nursery name"}">
+
+<select id="i">
+${cats.map(x=>`<option>${x}</option>`).join("")}
+</select>
+
+${c?`<input id="q" type="number" min="0" placeholder="Quantity">`:""}
+
+<div class="row">
+<input id="p" type="number" min="0" placeholder="Price (₹)">
+<select id="u">
+${units.map(x=>`<option>${x}</option>`).join("")}
+</select>
+</div>
+
+<input id="l" placeholder="Village / town / district">
+
+<textarea id="d" rows="2" placeholder="Details"></textarea>
+
+<button onclick="add('${k}')">Publish</button>
+</div>
+
+<input id="s" placeholder="🔍 Search…" oninput="list()">
+<div id="list"></div>
+`
+}
+
+function add(k){
+const g=id=>$(id)?$(id).value.trim():"";
+
+if(!g("n")||!g("l")||!(+g("p")>0)){
+toast("Enter name, location and a price");
+return
+}
+
+const a=S[k];
+
+a.unshift({
+id:Date.now(),
+name:g("n"),
+item:g("i"),
+qty:k=="crops"?(g("q")||"1"):"",
+unit:g("u"),
+price:+g("p"),
+loc:g("l"),
+note:g("d")
+});
+
+save();
+toast("Listing published ✓");
+render()
+}
+
+function list(){
+const k=S.tab,q=($("s")||{value:""}).value.toLowerCase();
+
+const r=S[k].filter(x=>JSON.stringify(x).toLowerCase().includes(q));
+
+$("list").innerHTML=r.length?r.map(x=>`
+<div class="card">
+<span class="tag">${k=="crops"?"🌾":"🪴"} ${esc(x.item)}</span>
+
+<h3>${inr(x.price)} <span class="m">per ${esc(x.unit)}</span></h3>
+
+<div class="m">${esc(x.name)} · 📍 ${esc(x.loc)}${k=="crops"?" · "+esc(x.qty)+" "+esc(x.unit):""}</div>
+
+<p>${esc(x.note||"No details provided")}</p>
+
+<button class="o" onclick="eq('${x.id}')">Enquire</button>
+
+<div id="e${x.id}" style="display:none;margin-top:8px">
+<input id="m${x.id}" placeholder="Your message">
+<button onclick="send('${k}','${x.id}')">Send</button>
+</div>
+</div>
+`).join(""):`<p class="m">No matching listings yet.</p>`
+}
+
+function eq(id){
+const e=$("e"+id);
+e.style.display=e.style.display=="none"?"block":"none"
+}
+
+function send(k,id){
+const m=$("m"+id).value.trim();
+
+if(!m){
+toast("Write a message");
+return
+}
+
+S.enq.push({k,id,m});
+save();
+toast("Enquiry sent ✓");
+eq(id);
+$("m"+id).value=""
+}
+
+const G={
+"Yellow leaves":"Possible nutrient deficiency, water stress, root damage or disease.",
+"Brown or black spots":"Possible fungal or bacterial leaf disease, depending on the crop.",
+"White powder on leaves":"Powdery mildew is one possibility. Confirm the crop and appearance.",
+"Leaves curling":"Check for sucking pests, viral symptoms, heat and water stress.",
+"Wilting":"Check soil moisture, roots, drainage and possible vascular disease.",
+"Holes in leaves":"Inspect for caterpillars, beetles or other leaf-feeding pests.",
+"Rotting roots":"Waterlogging and root diseases are possible. Check drainage.",
+"No obvious symptoms":"Keep monitoring routinely and record any changes."
+};
+
+function dis(){
+return `
+<div class="card">
+<h2>🔬 Crop disease checker</h2>
+
+<input type="file" accept="image/*" onchange="pic(this)">
+<div id="pv"></div>
+
+<select id="c">
+<option>Tomato</option>
+<option>Chilli</option>
+<option>Brinjal</option>
+<option>Rice</option>
+<option>Cotton</option>
+<option>Banana</option>
+</select>
+
+<select id="sy">
+${Object.keys(G).map(x=>`<option>${x}</option>`).join("")}
+</select>
+
+<button onclick="chk()">Get preliminary guidance</button>
+<div id="r"></div>
+</div>
+`
+}
+
+function pic(i){
+const f=i.files[0];
+if(!f)return;
+const u=URL.createObjectURL(f);
+$("pv").innerHTML=`<img src="${u}" style="width:100%;border-radius:10px;margin-bottom:8px">`
+}
+
+function chk(){
+const s=$("sy").value;
+
+$("r").innerHTML=`
+<div class="card" style="margin-top:12px;background:var(--soft)">
+<b>${esc($("c").value)} · ${esc(s)}</b>
+<p>${G[s]}</p>
+<p class="m">Not an AI image diagnosis. Ask an agriculture expert before applying any pesticide.</p>
+</div>
+`
+}
+
+function profit(){
+const f=(id,l,v)=>`
+<label class="m">${l}</label>
+<input id="${id}" type="number" min="0" value="${v}">
+`;
+
+return `
+<div class="card">
+<h2>💰 Crop profit calculator</h2>
+
+${f("a","Area (acres)",1)}
+${f("y","Yield per acre (kg)",2000)}
+${f("sp","Selling price per kg (₹)",20)}
+
+${f("c1","Seed cost (₹)",2000)}
+${f("c2","Fertilizer / manure (₹)",3000)}
+${f("c3","Labour (₹)",5000)}
+${f("c4","Irrigation (₹)",1500)}
+${f("c5","Other (₹)",1000)}
+
+<button onclick="calc()">Calculate</button>
+<div id="r"></div>
+</div>
+`
+}
+
+function calc(){
+const v=id=>+$(id).value||0;
+
+const y=v("a")*v("y");
+const rev=y*v("sp");
+const cost=v("c1")+v("c2")+v("c3")+v("c4")+v("c5");
+const p=rev-cost;
+
+$("r").innerHTML=`
+<div class="grid" style="margin-top:12px">
+
+<div class="stat">
+<b style="font-size:18px">${y.toLocaleString("en-IN")} kg</b>
+Yield
+</div>
+
+<div class="stat">
+<b style="font-size:18px">${inr(rev)}</b>
+Revenue
+</div>
+
+<div class="stat">
+<b style="font-size:18px">${inr(cost)}</b>
+Expenses
+</div>
+
+<div class="stat">
+<b style="font-size:18px;color:${p<0?"#d32f2f":"var(--pri)"}">${inr(p)}</b>
+${p<0?"Loss":p>0?"Profit":"Break-even"}
+</div>
+
+</div>
+`
+}
+
+render();
+
+</script>
+</body>
+</html>
